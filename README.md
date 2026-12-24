@@ -13,6 +13,10 @@
 
 `christmas-3d.html` ต้องต่ออินเทอร์เน็ต เพราะโหลด Three.js จาก cdn.jsdelivr.net และฟอนต์จาก Google Fonts
 
+## Website
+Chrismas-Web: https://nafumix.github.io/christmas-web/christmas-3d
+Chrismas-Game: https://nafumix.github.io/christmas-web/christmas-3d
+
 ## Merry Christmas 3D
 
 ในฉากมีบ้านไม้ซุง ต้นคริสต์มาส กล่องของขวัญ ตุ๊กตาหิมะ บ่อน้ำแข็ง กวาง หมู่บ้านและเทือกเขาหิมะ หิมะตก และซานต้าขี่เลื่อนผ่านดวงจันทร์ กล้องหมุนชมรอบบ้านเอง
