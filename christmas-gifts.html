@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ศึกกล่องของขวัญ</title>
+<style>
+/* ฟอนต์ไทยแบบบัตรเชิญที่มากับ Windows ภาษาไทย ตัวเดิมเล็กจึงขยายด้วย size-adjust */
+@font-face{font-family:Title;src:local("KodchiangUPC Bold"),local("KodchiangUPC");font-weight:100 900;size-adjust:165%}
+@font-face{font-family:Body;src:local("EucrosiaUPC");font-weight:400;size-adjust:155%}
+@font-face{font-family:Body;src:local("EucrosiaUPC Bold");font-weight:600 700;size-adjust:155%}
+:root{
+  --pine:#0c2c24; --pine-deep:#061713; --gold:#d9b56c; --gold-light:#f5e2b3;
+  --wine:#7d172a; --wine-deep:#4a0b18; --ivory:#f6eddb; --ink:#3a1016;
+  --title:Title,"Noto Serif Thai","Leelawadee UI",serif;
+  --thai:Body,"Noto Serif Thai","Leelawadee UI","Thonburi","Noto Sans Thai",sans-serif;
+  --num:"Bodoni MT","Didot","Times New Roman",serif;
+}
+/* 1rem = 1/100 ของความกว้างจอ 16:9 ทุกอย่างจึงขยายตามขนาดทีวี */
+html{font-size:min(1vw,1.7778vh)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{height:100vh;overflow:hidden;color:var(--ivory);font:1.7rem/1.5 var(--thai);
+  background:radial-gradient(ellipse at 38% 45%,#17473a 0,var(--pine) 45%,var(--pine-deep) 100%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#garland{z-index:1}
+.screen{position:relative;z-index:2;width:100rem;height:56.25rem;margin:max(0px,calc(50vh - 28.125rem)) auto 0;padding:2.4rem 3rem}
+h1{font:600 6.8rem/1.3 var(--title);color:var(--gold-light);text-shadow:0 .2rem 1.2rem #0009}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:.35rem solid #fff;outline-offset:.35rem}
+.btn{border:.12rem solid var(--gold);background:none;border-radius:.5rem;padding:.55rem 1.8rem;color:var(--gold-light)}
+.btn:hover{background:#d9b56c2b}
+.btn.main{background:linear-gradient(#f0d694,#c89b48);color:var(--wine-deep);font-weight:700;border-color:var(--gold-light)}
+.btn.main:hover{background:linear-gradient(#f9e6b4,#d6aa57)}
+
+.ink{stroke:#3a1016;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.orb{flex:none;position:relative;width:3.4rem;height:3.4rem;border-radius:50%;background:var(--ivory);border:.28rem solid var(--c,var(--gold))}
+.orb svg{position:absolute;inset:9%;width:82%;height:82%}
+.holly{position:absolute;top:-2.6rem;left:-2.8rem;width:9rem;height:9rem;filter:drop-shadow(0 .3rem .3rem #0005)}
+.holly+.holly{left:auto;right:-2.8rem;transform:scaleX(-1)}
+#scene{position:fixed;inset:auto 0 0;height:9rem}
+#scene svg{position:absolute;bottom:2.4rem}
+#scene svg:first-child{inset:0;width:100%;height:100%}
+body:has(#game:not([hidden])) #scene,body:has(#end:not([hidden])) .mid{display:none}
+
+/* ตั้งทีม */
+#setup{display:grid;grid-template-columns:1fr 40rem;gap:5rem;align-items:center;padding:8rem 3rem 7rem}
+#setup .lead{font-size:2.1rem;margin:.4rem 0 1.4rem;max-width:42rem;text-wrap:balance}
+#setup ul{list-style:none;padding:0;display:grid;gap:.7rem;font-size:1.8rem}
+#setup li{display:flex;align-items:center;gap:1.1rem}
+#setup li b{color:var(--gold-light);min-width:18.6rem}
+form{position:relative;background:var(--ivory);color:var(--ink);padding:2.6rem 3rem;border-radius:.6rem;
+  box-shadow:inset 0 0 0 .5rem var(--ivory),inset 0 0 0 .65rem var(--gold),0 2rem 4rem #0008}
+fieldset{border:0;padding:0;display:flex;align-items:center;gap:1rem;margin-bottom:1.4rem}
+fieldset legend{float:left;margin-right:1rem;font-weight:600}
+.count{position:relative}
+.count input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.count span{display:grid;place-items:center;width:4.4rem;height:4.4rem;border-radius:50%;border:.15rem solid var(--gold);font:2.3rem var(--num)}
+.count input:checked+span{background:var(--wine);color:var(--gold-light)}
+.count input:focus-visible+span{outline:.3rem solid var(--wine);outline-offset:.25rem}
+.name{display:flex;align-items:center;gap:1.1rem;margin-bottom:.8rem}
+.name input{flex:1;min-width:0;border:0;border-bottom:.12rem solid #b98f45;background:none;padding:.3rem .4rem;font-size:1.9rem}
+.name input:focus{outline:0;border-bottom:.25rem solid var(--wine)}
+form .btn{width:100%;margin-top:1rem;font-size:2.1rem}
+form #resume{color:var(--wine);font-size:1.6rem}
+
+/* กระดาน */
+#game{display:grid;grid-template-columns:1fr 25rem;gap:3rem;padding-top:8.6rem}
+#board{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr);gap:.5rem;min-height:0;
+  /* ชั้นวางไม้มีหิมะเกาะ วาดซ้ำทุกแถว */
+  background:radial-gradient(ellipse 1.3rem .55rem at 50% calc(100% - 1.1rem),#eef5f3 96%,transparent),
+    linear-gradient(transparent calc(100% - 1.5rem),#eef5f3 0 calc(100% - 1.05rem),#9a6a38 0 calc(100% - .85rem),#5c3819 0 calc(100% - .3rem),transparent 0);
+  background-size:2.7rem calc((100% + .5rem)/4),100% calc((100% + .5rem)/4)}
+.box{border:0;background:none;padding:0;padding-bottom:.75rem;min-height:0;display:grid;place-items:end center;border-radius:1rem;transition:transform .2s}
+.box:hover:not(:disabled),.box:focus-visible{transform:translateY(-.4rem) scale(1.05)}
+.box svg{height:9.8rem;overflow:visible;filter:drop-shadow(0 .7rem .7rem #0009)}
+.box:disabled{cursor:default}
+.box:disabled:not(.opening) svg{opacity:.13;filter:grayscale(1)}
+.lid{transform-box:fill-box;transform-origin:85% 100%}
+.opening{z-index:5}
+.opening .lid{animation:lid .75s cubic-bezier(.3,.1,.3,1) forwards}
+.opening svg{animation:shake .3s}
+@keyframes lid{30%{transform:none}100%{transform:translate(35%,-130%) rotate(38deg);opacity:0}}
+@keyframes shake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+aside{display:flex;flex-direction:column;gap:1rem;min-height:0}
+#turn{font-size:1.7rem;line-height:1.35}
+#turn b{display:block;font:600 2.8rem/1.4 var(--title);color:var(--gold-light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#teams{list-style:none;padding:0;display:grid;gap:.8rem}
+#teams li{position:relative;display:grid;grid-template-columns:auto 1fr;column-gap:1rem;align-items:center;padding:.35rem 1.3rem;border-radius:.5rem;border:.1rem solid #d9b56c55;background:#0005}
+#teams li.now{background:linear-gradient(100deg,var(--wine),var(--wine-deep));border-color:var(--gold);box-shadow:0 0 0 .12rem var(--gold)}
+#teams span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.8rem;line-height:1.4}
+#teams output{grid-column:2;font:3.2rem/1 var(--num);color:var(--gold-light);padding-bottom:.3rem}
+#teams .orb{grid-row:span 2}
+.gain{position:absolute;right:1.3rem;bottom:.5rem;font:700 2.6rem/1 var(--num);color:#8fe0b4;animation:gain 3.5s forwards}
+.gain.lost{color:#ffb3b3}
+@keyframes gain{0%{transform:translateY(1.5rem) scale(.6);opacity:0}12%,80%{transform:none;opacity:1}100%{opacity:0}}
+.tools{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.tools .btn{font-size:1.35rem;padding:.4rem}
+.tools .btn:disabled{opacity:.35;cursor:default}
+
+/* การ์ด */
+dialog{border:0;overflow:visible;margin:auto;width:78rem;max-width:none;max-height:none;min-height:41rem;padding:3.4rem 5rem;text-align:center;
+  color:var(--ink);background:var(--ivory);border-radius:.7rem;
+  box-shadow:inset 0 0 0 .8rem var(--ivory),inset 0 0 0 1rem var(--gold),inset 0 0 0 1.3rem var(--ivory),inset 0 0 0 1.4rem var(--gold),0 3rem 7rem #000c}
+dialog[open]{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1.4rem;animation:rise .45s cubic-bezier(.2,.9,.3,1.1)}
+dialog::backdrop{background:#04100dd9}
+@keyframes rise{from{transform:translateY(5rem) scale(.9);opacity:0}}
+dialog.dark{color:var(--ivory);background:var(--wine-deep);
+  box-shadow:inset 0 0 0 .8rem var(--wine-deep),inset 0 0 0 1rem var(--gold),inset 0 0 0 1.3rem var(--wine-deep),inset 0 0 0 1.4rem var(--gold),0 3rem 7rem #000c}
+.kind{display:flex;align-items:center;gap:1rem;font-size:2rem;color:var(--wine);font-weight:600}
+.dark .kind{color:var(--gold-light)}
+.ask{white-space:pre-line;font:600 3.8rem/1.45 var(--title);text-wrap:balance}
+.ask.picture{display:flex;gap:2.5rem}
+.picture svg{width:14rem;height:14rem}
+.answer{font-size:3rem;line-height:1.4;color:var(--wine);font-weight:700;min-height:4.2rem}
+.row{display:flex;flex-wrap:wrap;gap:1rem;justify-content:center}
+dialog .btn:not(.main){color:inherit;border-color:#b98f45}
+dialog :focus-visible{outline-color:var(--wine)}
+dialog.dark :focus-visible{outline-color:#fff}
+#clock{min-width:17rem;font-variant-numeric:tabular-nums}
+#clock.run{font:3.4rem/1.1 var(--num)}
+#clock.low{background:var(--wine);color:#fff}
+.step{min-height:13rem;display:grid;align-content:center;font-size:1.8rem}
+.step p{margin-bottom:.8rem}
+.step .btn{font-size:2rem}
+kbd{font:1.5rem/1 var(--num);opacity:.65}
+.award .btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:12.8rem;padding:.6rem .5rem .2rem;font-size:1.7rem}
+.award .btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.award .orb{width:5rem;height:5rem}
+.award kbd{position:absolute;top:.6rem;left:.8rem}
+.big svg{height:17rem}
+
+/* สรุปผล */
+#end{text-align:center;padding-top:8.4rem}
+#champ{display:flex;justify-content:center;gap:1.5rem}
+#champ .orb{width:9rem;height:9rem;border-width:.5rem}
+#end .undo{background:var(--pine)}
+#end h1{font-size:5.6rem}
+#rank{list-style:none;padding:0;width:58rem;margin:.8rem auto 1.6rem;display:grid;gap:.7rem}
+#rank li{display:grid;grid-template-columns:4rem auto 1fr auto;gap:1.3rem;align-items:center;text-align:left;font-size:2.1rem;padding:.4rem 2rem;border-radius:.5rem;background:#0005;border:.1rem solid #d9b56c55}
+#rank li.win{background:var(--ivory);color:var(--ink);border-color:var(--gold);font-weight:700}
+#rank output,#rank i{font:2.8rem/1.2 var(--num)}
+#end .row .btn{font-size:1.9rem}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="garland" aria-hidden="true"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fbeab9"/><stop offset=".45" stop-color="#d2a553"/><stop offset=".6" stop-color="#f4dc9c"/><stop offset="1" stop-color="#a87a30"/></linearGradient>
+    <linearGradient id="shade"><stop stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+    <pattern id="p0" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H20M0 0V20" stroke="#e8c983" stroke-width="1.6" opacity=".6"/></pattern>
+    <pattern id="p1" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M4 0V16" stroke="#e8c983" stroke-width="2.5" opacity=".6"/></pattern>
+    <pattern id="p2" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.2" fill="#b98a3c"/><circle cx="13.5" cy="13.5" r="2.2" fill="#b98a3c"/></pattern>
+    <pattern id="p3" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M12 5v14M5.900 8.500l12.200 7M18.100 8.500l-12.200 7" stroke="#f3e3bd" stroke-width="1.500" opacity=".7"/></pattern>
+    <symbol id="raccoon" viewBox="0 0 240 220">
+      <path d="M48 112 38 62l42 22zM192 112l10-50-42 22z" fill="#5f6470"/>
+      <path d="M52 98 47 74l20 12zM188 98l5-24-20 12z" fill="#d9a7a0"/>
+      <path d="M120 78c50 0 84 28 84 66 0 40-46 64-84 64s-84-24-84-64c0-38 34-66 84-66z" fill="#8f95a1"/>
+      <path d="M120 122c18-16 62-16 82 12-4 26-40 36-62 20l-20-6-20 6c-22 16-58 6-62-20 20-28 64-28 82-12z" fill="#23252d"/>
+      <path d="M120 142c20 0 38 20 38 38 0 16-20 24-38 24s-38-8-38-24c0-18 18-38 38-38z" fill="#f4ede0"/>
+      <ellipse cx="84" cy="138" rx="13" ry="14" fill="#fff"/><ellipse cx="156" cy="138" rx="13" ry="14" fill="#fff"/>
+      <circle cx="89" cy="140" r="7"/><circle cx="161" cy="140" r="7"/>
+      <path d="M66 126 100 132M174 126 140 132" stroke="#23252d" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="120" cy="164" rx="12" ry="8.500" fill="#1b1c22"/>
+      <path d="M120 172v8c-6 9-18 8-22 1M120 180c6 9 20 8 26-5" fill="none" stroke="#1b1c22" stroke-width="4" stroke-linecap="round"/>
+      <path d="M64 84C74 30 120 4 176 22c20 7 30 24 32 42-14-12-28-14-38-8 6 10 8 20 8 30z" fill="#b3223a"/>
+      <rect x="54" y="74" width="132" height="24" rx="12" fill="#f6eddb"/><circle cx="208" cy="70" r="14" fill="#f6eddb"/>
+    </symbol>
+    <!-- ภาพปริศนา ใช้เส้นหมึกและชุดสีเดียวกันทั้งหมด -->
+    <g id="i-flakearm"><path d="M50 50V8M50 22l-11-9M50 22l11-9M50 35l-9-7M50 35l9-7" fill="none"/></g>
+    <symbol id="i-bell" viewBox="0 0 100 100"><path d="M50 14c-20 0-26 18-27 34-1 14-5 20-11 26h76c-6-6-10-12-11-26-1-16-7-34-27-34z" fill="#d9ab55"/><path d="M36 28c-4 6-5 14-5 22" fill="none" stroke="#fbeec8" stroke-width="5"/><circle cx="50" cy="82" r="8" fill="#a5273b"/><path d="M12 74h76" /><path d="M50 14C40 2 26 4 28 12s14 6 22 2c8 4 20 6 22-2S60 2 50 14z" fill="#a5273b"/></symbol>
+    <symbol id="i-note" viewBox="0 0 100 100"><path d="M36 74V24l44-10v50" fill="none" stroke-width="6"/><path d="M36 24l44-10v13L36 37z" fill="#3a1016"/><ellipse cx="26" cy="76" rx="13" ry="10" fill="#a5273b" transform="rotate(-18 26 76)"/><ellipse cx="70" cy="66" rx="13" ry="10" fill="#a5273b" transform="rotate(-18 70 66)"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 100 100"><path d="M10 38h18l24-22v68L28 62H10z" fill="#d9ab55"/><path d="M66 38l24 24M90 38L66 62" stroke="#a5273b" stroke-width="8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 100 100"><path d="M62 10a42 42 0 1 0 28 56A36 36 0 0 1 62 10z" fill="#e9c878"/><path d="M80 18l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#d9ab55" stroke-width="2"/></symbol>
+    <symbol id="i-house" viewBox="0 0 100 100"><path d="M68 14h12v24H68z" fill="#a5273b"/><path d="M18 46h64v46H18z" fill="#efdcb4"/><path d="M6 50L50 12l44 38z" fill="#a5273b"/><path d="M42 64h16v28H42z" fill="#1f5f49"/><path d="M24 58h12v12H24zM64 58h12v12H64z" fill="#f3cf74"/></symbol>
+    <symbol id="i-kid" viewBox="0 0 100 100"><path d="M22 96c0-24 10-34 28-34s28 10 28 34z" fill="#a5273b"/><circle cx="50" cy="42" r="25" fill="#f2cfa9"/><path d="M24 42c-3-22 10-32 27-32 18 0 28 12 25 32-8-4-12-10-14-16-10 8-24 10-38 16z" fill="#8a5a2c"/><circle cx="41" cy="46" r="2.500" fill="#3a1016"/><circle cx="59" cy="46" r="2.500" fill="#3a1016"/><path d="M43 55q7 6 14 0" fill="none"/></symbol>
+    <symbol id="i-thief" viewBox="-20 -10 280 250"><use href="#raccoon" width="240" height="220" stroke="none"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 100 100"><path d="M14 78L8 30l22 20 20-34 20 34 22-20-6 48z" fill="#d9ab55"/><path d="M14 78h72v12H14z" fill="#a5273b"/><circle cx="50" cy="60" r="7" fill="#7fb4c4"/><circle cx="8" cy="28" r="5" fill="#f6eddb"/><circle cx="50" cy="14" r="5" fill="#f6eddb"/><circle cx="92" cy="28" r="5" fill="#f6eddb"/></symbol>
+    <symbol id="i-flake" viewBox="0 0 100 100"><g stroke="#2f6f86" stroke-width="5"><use href="#i-flakearm"/><use href="#i-flakearm" transform="rotate(60 50 50)"/><use href="#i-flakearm" transform="rotate(120 50 50)"/><use href="#i-flakearm" transform="rotate(180 50 50)"/><use href="#i-flakearm" transform="rotate(240 50 50)"/><use href="#i-flakearm" transform="rotate(300 50 50)"/></g></symbol>
+    <symbol id="i-snowman" viewBox="0 0 100 100"><path d="M26 58L6 44M74 58l20-14" /><circle cx="50" cy="72" r="24" fill="#fffdf6"/><circle cx="50" cy="36" r="17" fill="#fffdf6"/><path d="M34 20h32M40 20V4h20v16z" fill="#3a1016"/><path d="M50 37l18 4-18 3z" fill="#d9823a" stroke-width="2"/><path d="M34 50q16 8 32 0" fill="none" stroke="#a5273b" stroke-width="7"/><g fill="#3a1016" stroke="none"><circle cx="44" cy="31" r="2.500"/><circle cx="56" cy="31" r="2.500"/><circle cx="50" cy="66" r="3"/><circle cx="50" cy="79" r="3"/></g></symbol>
+    <symbol id="i-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#c2213a"/><ellipse cx="40" cy="38" rx="9" ry="6" fill="#f3b4b8" stroke="none" transform="rotate(-35 40 38)"/></symbol>
+    <symbol id="i-deer" viewBox="0 0 100 100"><path d="M38 36C30 28 28 18 30 6M30 20L16 12M62 36c8-8 10-18 8-30M70 20l14-8" fill="none" stroke="#8a5a2c" stroke-width="5"/><path d="M32 46L10 38c2 12 10 18 22 16zM68 46l22-8c-2 12-10 18-22 16z" fill="#a8713c"/><path d="M50 32c16 0 22 12 20 26-2 20-8 36-20 36S32 78 30 58c-2-14 4-26 20-26z" fill="#b98148"/><circle cx="41" cy="54" r="3.500" fill="#3a1016"/><circle cx="59" cy="54" r="3.500" fill="#3a1016"/><ellipse cx="50" cy="78" rx="8" ry="6" fill="#3a1016"/></symbol>
+    <symbol id="i-santa" viewBox="0 0 100 100"><path d="M20 46c0 32 12 48 30 48s30-16 30-48z" fill="#fffdf6"/><path d="M30 38h40v14c0 8-8 14-20 14s-20-6-20-14z" fill="#f2cfa9"/><path d="M24 34C28 12 48 2 70 10c14 5 20 16 20 26-8-6-12-6-16-4z" fill="#a5273b"/><rect x="20" y="30" width="60" height="12" rx="6" fill="#fffdf6"/><circle cx="90" cy="40" r="7" fill="#fffdf6"/><path d="M50 62c-6-6-18-4-20 4 8 2 16 2 20-2 4 4 12 4 20 2-2-8-14-10-20-4z" fill="#fffdf6"/><circle cx="50" cy="58" r="5" fill="#d98a7a"/><circle cx="40" cy="50" r="2.500" fill="#3a1016"/><circle cx="60" cy="50" r="2.500" fill="#3a1016"/></symbol>
+    <symbol id="i-go" viewBox="0 0 100 100"><path d="M8 40h46V20l38 30-38 30V60H8z" fill="#d9ab55"/></symbol>
+    <symbol id="i-town" viewBox="0 0 100 100"><path d="M36 92V24l14-18 14 18v68z" fill="#efdcb4"/><circle cx="50" cy="34" r="7" fill="#fffdf6"/><path d="M50 30v4h3" fill="none" stroke-width="2"/><path d="M8 92V56l14-14 14 14v36z" fill="#a5273b"/><path d="M64 92V50l14-12 14 12v42z" fill="#1f5f49"/><path d="M17 62h10v10H17zM45 54h10v12H45zM73 58h10v10H73zM45 76h10v16H45z" fill="#f3cf74" stroke-width="2"/></symbol>
+    <g id="i-treeshape"><path d="M44 80h12v14H44z" fill="#8a5a2c"/><path d="M50 12L28 40h9L20 62h10L12 82h76L70 62h10L63 40h9z"/></g>
+    <symbol id="i-tree" viewBox="0 0 100 100"><use href="#i-treeshape" fill="#1f5f49"/><path d="M50 2l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#e9c878" stroke-width="2"/><g stroke-width="2"><circle cx="44" cy="46" r="4" fill="#c2213a"/><circle cx="60" cy="58" r="4" fill="#e9c878"/><circle cx="36" cy="70" r="4" fill="#e9c878"/><circle cx="64" cy="74" r="4" fill="#c2213a"/></g></symbol>
+    <symbol id="i-whitetree" viewBox="0 0 100 100"><use href="#i-treeshape" fill="#fff"/></symbol>
+    <symbol id="i-back" viewBox="0 0 100 100"><path d="M52 22v56L16 50zM88 22v56L52 50z" fill="#d9ab55"/><path d="M10 22v56" stroke-width="7"/></symbol>
+    <symbol id="i-broken" viewBox="0 0 100 100"><path d="M46 88C18 66 6 50 8 34c2-18 26-24 38-6l-6 16 12 10-10 14z" fill="#c2213a"/><path d="M56 88c26-22 38-38 36-54-2-18-24-24-36-8l-6 16 12 10-10 16z" fill="#c2213a"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 100 100"><path d="M42 6h16v14H42z" fill="#d9ab55"/><circle cx="50" cy="56" r="38" fill="#a5273b"/><path d="M38 46c0-18 25-17 25-1 0 11-13 11-13 21" fill="none" stroke="#fffdf6" stroke-width="8"/><circle cx="50" cy="79" r="5" fill="#fffdf6" stroke="none"/></symbol>
+    <symbol id="i-frame" viewBox="0 0 100 100"><path d="M8 16h84v68H8z" fill="#d9ab55"/><path d="M19 27h62v46H19z" fill="#cfe6ea"/><path d="M19 73l20-26 14 16 10-10 18 20z" fill="#1f5f49"/><circle cx="66" cy="39" r="6" fill="#fffdf6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 100 100"><path d="M42 4h16v14H42zM78 16l10 10" fill="#d9ab55"/><circle cx="50" cy="56" r="37" fill="#fffdf6"/><path d="M50 56V32M50 56l16 10" stroke="#a5273b" stroke-width="7"/></symbol>
+    <symbol id="i-holly" viewBox="0 0 100 100"><path d="M50 50C46 38 36 36 38 24 28 26 26 14 14 12 14 24 4 28 10 38c-6 8 4 16 14 12 8 10 18 8 26 0z" fill="#1f6b50" transform="rotate(18 50 50)"/><path d="M50 50c12-4 14-14 26-12-2-10 10-12 12-24-12 0-16-10-26-4-8-6-16 4-12 14-10 8-8 18 0 26z" fill="#2a7d5e" transform="rotate(10 50 50)"/><g fill="#c2213a"><circle cx="42" cy="54" r="9"/><circle cx="58" cy="54" r="9"/><circle cx="50" cy="67" r="9"/></g></symbol>
+    <symbol id="i-cloud" viewBox="0 0 100 100"><path d="M26 74C6 74 4 50 22 48c0-22 32-28 40-10 18-6 32 6 26 18 12 6 6 18-6 18z" fill="#fffdf6"/></symbol>
+    <symbol id="star" viewBox="0 0 200 200"><path d="M100 4l15 62 47-28-28 47 62 15-62 15 28 47-47-28-15 62-15-62-47 28 28-47-62-15 62-15-28-47 47 28z" fill="url(#gold)"/></symbol>
+  </defs>
+</svg>
+
+<div id="scene" class="ink" aria-hidden="true">
+  <svg viewBox="0 0 1600 140" preserveAspectRatio="none" stroke="none"><path d="M0 60C200 10 420 20 640 62s420 30 620-6 260-20 340 4v80H0z" fill="#7fa9a4"/><path d="M0 96c260-50 460-30 760 0s560 10 840-24v68H0z" fill="#e6f0ee"/></svg>
+  <svg style="left:1rem;width:8rem;height:9rem"><use href="#i-tree"/></svg>
+  <svg style="left:9rem;width:6rem;height:7rem"><use href="#i-whitetree"/></svg>
+  <svg class="mid" style="left:44rem;width:9rem;height:9rem"><use href="#i-house"/></svg>
+  <svg class="mid" style="left:53rem;width:5rem;height:6rem"><use href="#i-snowman"/></svg>
+  <svg style="right:1rem;width:8rem;height:9rem"><use href="#i-tree"/></svg>
+  <svg style="right:9rem;width:5rem;height:6rem"><use href="#i-whitetree"/></svg>
+</div>
+
+<main id="setup" class="screen">
+  <div>
+    <h1>ศึกกล่องของขวัญ</h1>
+    <p class="lead">แบ่งทีม ผลัดกันเลือกกล่อง แล้วเก็บแต้มให้มากที่สุดก่อนของขวัญจะหมด</p>
+    <ul>
+      <li><i class="orb"><svg class="ink" aria-hidden="true"><use href="#i-ask"/></svg></i><b>คำถาม 100 แต้ม</b>ทีมที่เปิดได้ตอบก่อน</li>
+      <li><i class="orb"><svg class="ink" aria-hidden="true"><use href="#i-frame"/></svg></i><b>ภาพปริศนา 200 แต้ม</b>ทายชื่อเพลงหรือหนัง</li>
+      <li><i class="orb"><svg class="ink" aria-hidden="true"><use href="#i-clock"/></svg></i><b>ภารกิจ 200 แต้ม</b>ทุกทีมแข่งพร้อมกัน</li>
+      <li><i class="orb"><svg class="ink" aria-hidden="true"><use href="#star"/></svg></i><b>โบนัส</b>รับแต้มไปฟรี ๆ</li>
+      <li><i class="orb"><svg class="ink" aria-hidden="true"><use href="#i-thief"/></svg></i><b>แรคคูนจอมฉก</b>ขโมยแต้มไปให้ทีมท้ายตาราง</li>
+    </ul>
+  </div>
+  <form id="form">
+    <svg class="ink holly" aria-hidden="true"><use href="#i-holly"/></svg><svg class="ink holly" aria-hidden="true"><use href="#i-holly"/></svg>
+    <fieldset><legend>จำนวนทีม</legend>
+      <label class="count"><input type="radio" name="n" value="2" checked><span>2</span></label>
+      <label class="count"><input type="radio" name="n" value="3"><span>3</span></label>
+      <label class="count"><input type="radio" name="n" value="4"><span>4</span></label>
+    </fieldset>
+    <div id="names"></div>
+    <button class="btn main">เริ่มเกม</button>
+    <button class="btn" type="button" id="resume" hidden>เล่นเกมเดิมต่อ</button>
+  </form>
+</main>
+
+<main id="game" class="screen" hidden>
+  <div id="board"></div>
+  <aside>
+    <p id="turn" aria-live="polite"><b></b><span></span></p>
+    <ul id="teams"></ul>
+    <div class="tools">
+      <button class="btn undo">ย้อนกลับ</button>
+      <button class="btn" id="menu">เมนู</button>
+      <button class="btn" id="music">ปิดเพลง (M)</button>
+      <button class="btn" id="full">เต็มจอ (F)</button>
+    </div>
+  </aside>
+</main>
+
+<main id="end" class="screen" hidden>
+  <div id="champ"></div>
+  <h1></h1>
+  <ol id="rank"></ol>
+  <div class="row"><button class="btn main" id="again">เล่นอีกรอบ</button><button class="btn undo">ย้อนกลับ</button></div>
+</main>
+
+<dialog id="card"></dialog>
+
+<script>
+// ---------- เนื้อหา: เพิ่มหรือแก้คำถามได้ตรงนี้ ----------
+const QUIZ = [
+  ['ถ้าไม่นับรูดอล์ฟ ซานต้ามีกวางลากเลื่อนกี่ตัว\nก. 6 ข. 8 ค. 12','ข. 8 ตัว'],
+  ['คนญี่ปุ่นนิยมกินอะไรในวันคริสต์มาส\nก. ซูชิ ข. ไก่ทอด ค. ราเมง','ข. ไก่ทอด'],
+  ['หมู่บ้านซานตาคลอสอยู่ประเทศอะไร\nก. ฟินแลนด์ ข. แคนาดา ค. รัสเซีย','ก. ฟินแลนด์'],
+  ['คริสต์มาสที่ออสเตรเลียตรงกับฤดูอะไร','ฤดูร้อน'],
+  ['บ้านขนมปังคริสต์มาสทำจากขนมปังรสอะไร','ขิง'],
+  ['ตามธรรมเนียมฝรั่ง ยืนใต้ต้นอะไรแล้วต้องจูบกัน\nก. มิสเซิลโท ข. ฮอลลี ค. ต้นสน','ก. มิสเซิลโท'],
+  ['คืนวันที่ 24 ธันวาคมเรียกว่าอะไร','คริสต์มาสอีฟ'],
+  ['เด็กฝรั่งวางขนมกับเครื่องดื่มอะไรไว้ให้ซานต้า','คุกกี้กับนม'],
+  ['ตามตำนาน เด็กดื้อจะได้อะไรจากซานต้า\nก. ถ่านหิน ข. ก้อนหิมะ ค. การบ้าน','ก. ถ่านหิน'],
+  ['กวางจมูกแดงของซานต้าชื่ออะไร','รูดอล์ฟ'],
+  ['ตามตำนาน บ้านของซานต้าอยู่ส่วนไหนของโลก','ขั้วโลกเหนือ'],
+  ['คริสต์มาสเป็นวันฉลองวันเกิดของใคร','พระเยซู'],
+  ['เกล็ดหิมะส่วนใหญ่มีกี่แฉก\nก. 5 ข. 6 ค. 8','ข. 6 แฉก'],
+  ['สโนว์แมนในหนัง Frozen ชื่ออะไร','โอลาฟ'],
+  ['ธรรมเนียมประดับต้นคริสต์มาสแพร่หลายมาจากประเทศอะไร\nก. เยอรมนี ข. อเมริกา ค. อิตาลี','ก. เยอรมนี'],
+  ['"เฟลิซ นาวิดัด" แปลว่าสุขสันต์วันคริสต์มาสในภาษาอะไร\nก. ฝรั่งเศส ข. เยอรมัน ค. สเปน','ค. สเปน'],
+  ['เค้กคริสต์มาสของฝรั่งเศสทำเป็นรูปอะไร\nก. ระฆัง ข. ขอนไม้ ค. รองเท้า','ข. ขอนไม้'],
+  ['เด็กที่ถูกลืมไว้ที่บ้านในหนัง Home Alone ชื่ออะไร','เควิน'],
+];
+// ภาพแต่ละชิ้นคือ <symbol id="i-..."> ด้านบน
+const PICTURE = [
+  ['bell bell note','เพลง Jingle Bells'],
+  ['mute moon note','เพลง Silent Night'],
+  ['house kid thief','หนัง Home Alone (โดดเดี่ยวผู้น่ารัก)'],
+  ['crown flake snowman','หนัง Frozen'],
+  ['red deer note','เพลง Rudolph the Red-Nosed Reindeer'],
+  ['santa go town','เพลง Santa Claus Is Coming to Town'],
+  ['whitetree note','เพลง White Christmas'],
+  ['back tree broken','เพลง Last Christmas'],
+  ['cloud flake flake flake','เพลง Let It Snow'],
+];
+const MISSION = [
+  ['หาของสีแดงในห้องมาให้ครบ 3 อย่าง ทีมไหนครบก่อนชนะ',30],
+  ['ทั้งทีมรวมร่างเป็นต้นคริสต์มาส ทีมไหนสวยที่สุดชนะ',45],
+  ['ส่งตัวแทนหัวเราะ "โฮ่ โฮ่ โฮ่" ลากเสียงให้ยาวที่สุด',30],
+  ['ผลัดกันพูดชื่อของที่อยู่บนต้นคริสต์มาส ห้ามซ้ำ ทีมสุดท้ายที่ยังตอบได้ชนะ',60],
+  ['จับคู่ห่อของ 1 ชิ้นด้วยกระดาษอะไรก็ได้ โดยใช้มือคนละข้าง',60],
+  ['ส่งตัวแทนยืนขาเดียวกางแขนเป็นนางฟ้ายอดต้น ใครล้มทีหลังชนะ',60],
+  ['ร้องเพลงคริสต์มาสพร้อมกันทั้งทีม ทีมไหนพร้อมเพรียงที่สุดชนะ',45],
+  ['ถ่ายเซลฟี่ทั้งทีมให้ตลกที่สุด',30],
+];
+const COLORS = ['#c98a3c','#4a86b5','#c22540','#2f8f6b'];
+const MASCOTS = ['deer','snowman','santa','tree'];
+const NAMES = ['กวางเรนเดียร์','สโนว์แมน','ซานต้า','ต้นคริสต์มาส'];
+const THEFT = 200;
+
+// ---------- กติกา ----------
+function shuffle(a){
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function newGame(names){
+  const cut = names.length === 3 ? 1 : 0; // 3 ทีมใช้ 18 กล่อง จะได้เปิดเท่ากัน
+  const quiz = shuffle(QUIZ).slice(0,6 - cut).map(([q,a]) => ({kind:'quiz',q,a,pts:100,sec:20}));
+  const picture = shuffle(PICTURE).slice(0,5).map(([q,a]) => ({kind:'picture',q,a,pts:200,sec:30}));
+  const mission = shuffle(MISSION).slice(0,4).map(([q,sec]) => ({kind:'mission',q,pts:200,sec}));
+  const luck = [{kind:'thief'},{kind:'thief'},{kind:'thief'},{kind:'bonus',pts:200},{kind:'bonus',pts:300}].slice(cut);
+  return {teams:names.map(name => ({name,score:0})), turn:0, boxes:shuffle([...quiz,...picture,...mission,...luck])};
+}
+// แรคคูนฉกจากทีมที่เปิด ไปให้ทีมที่แต้มน้อยสุด ถ้าทีมที่เปิดน้อยสุดอยู่แล้วก็รอด
+function theft(s){
+  const others = s.teams.map((_,i) => i).filter(i => i !== s.turn);
+  const to = others.reduce((a,b) => s.teams[b].score < s.teams[a].score ? b : a);
+  const from = s.teams[s.turn].score;
+  return {to, pts:from > s.teams[to].score ? Math.min(THEFT, from) : 0};
+}
+function resolve(s, i, winner){
+  const {prev, ...before} = s, box = s.boxes[i];
+  s.prev = JSON.stringify(before);
+  if (box.kind === 'thief') { const t = theft(s); s.teams[s.turn].score -= t.pts; s.teams[t.to].score += t.pts; }
+  else if (winner !== null) s.teams[winner].score += box.pts;
+  box.done = true;
+  s.turn = (s.turn + 1) % s.teams.length;
+}
+
+// ---------- หน้าจอ ----------
+const $ = q => document.querySelector(q), $$ = q => document.querySelectorAll(q);
+let state = null, timer = 0, closedAt = 0, gains = [];
+function el(tag, props, ...kids){ const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+const pic = id => `<svg class="ink" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const holly = () => [1,2].map(() => { const t = el('template',{innerHTML:pic('holly')}).content.firstChild; t.classList.add('holly'); return t; });
+function orb(i){ const e = el('i',{className:'orb',innerHTML:pic(MASCOTS[i])}); e.style.setProperty('--c',COLORS[i]); return e; }
+// โหมดส่วนตัวของเบราว์เซอร์อาจห้ามบันทึก เกมยังเล่นต่อได้
+function save(){ try { localStorage.setItem('gift-battle-2', JSON.stringify(state)); } catch {} }
+function load(){ try { return JSON.parse(localStorage.getItem('gift-battle-2')); } catch { return null; } }
+
+const WRAPS = ['#7d172a','#125a45','#f1e6cf','#1d2f5c'], SHADE = [0,3,2,1];
+function giftSvg(i){
+  const k = (i + (i / 5 | 0) * 2) % 4, c = WRAPS[k], p = `url(#p${SHADE[k]})`;
+  const part = (x,y,w,h) => [c,p,'url(#shade)'].map(f => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}"/>`).join('');
+  return `<svg viewBox="0 0 200 172" aria-hidden="true">${part(22,66,156,102)}<rect x="88" y="66" width="24" height="102" fill="url(#gold)"/>
+  <circle cx="100" cy="118" r="33" fill="#f6eddb" stroke="url(#gold)" stroke-width="5"/>
+  <text x="100" y="132" text-anchor="middle" font-size="42" fill="#4a0b18" style="font-family:var(--num);font-weight:700">${i+1}</text>
+  <g class="lid">${part(13,42,174,28)}<rect x="88" y="42" width="24" height="28" fill="url(#gold)"/>
+  <path d="M100 42C70 44 40 34 46 14 52-4 86 8 100 40 114 8 148-4 154 14c6 20-24 30-54 28z" fill="url(#gold)" stroke="#8a6224" stroke-width="1.500"/>
+  <path d="M96 37C80 34 60 28 62 18c4-8 24 4 34 19zM104 37c16-3 36-9 34-19-4-8-24 4-34 19z" fill="#7c5720"/>
+  <rect x="90" y="29" width="20" height="17" rx="6" fill="url(#gold)" stroke="#8a6224" stroke-width="1.500"/></g></svg>`;
+}
+
+function show(id){ for (const s of ['setup','game','end']) $('#'+s).hidden = s !== id; }
+function render(){
+  save();
+  const gain = gains; gains = [];
+  $$('.undo').forEach(b => b.disabled = !state.prev);
+  if (state.boxes.every(b => b.done)) return renderEnd();
+  show('game');
+  $('#turn b').textContent = state.teams[state.turn].name;
+  $('#turn span').textContent = `ถึงตาเลือกกล่อง เหลือ ${state.boxes.filter(b => !b.done).length} กล่อง`;
+  $('#teams').replaceChildren(...state.teams.map((t,i) =>
+    el('li',{className:i === state.turn ? 'now' : ''}, orb(i), el('span',{textContent:t.name}), el('output',{textContent:t.score}),
+      gain[i] ? el('span',{className:'gain' + (gain[i] < 0 ? ' lost' : ''),textContent:(gain[i] > 0 ? '+' : '') + gain[i]}) : '')));
+
+  $('#board').replaceChildren(...state.boxes.map((b,i) => {
+    const e = el('button',{className:'box',disabled:!!b.done,innerHTML:giftSvg(i),onclick:() => openBox(i,e)});
+    e.setAttribute('aria-label', `กล่อง ${i+1}`);
+    return e;
+  }));
+}
+function renderEnd(){
+  show('end');
+  const top = Math.max(...state.teams.map(t => t.score));
+  const order = state.teams.map((t,i) => ({...t,i})).sort((a,b) => b.score - a.score);
+  const wins = order.filter(t => t.score === top);
+  $('#end h1').textContent = wins.length > 1 ? 'เสมอกัน แชมป์ร่วม!' : `${wins[0].name} ชนะ!`;
+  $('#champ').replaceChildren(...wins.map(t => orb(t.i)));
+  $('#rank').replaceChildren(...order.map(t => el('li',{className:t.score === top ? 'win' : ''},
+    el('i',{textContent:1 + order.filter(o => o.score > t.score).length}), orb(t.i), el('span',{textContent:t.name}), el('output',{textContent:t.score}))));
+  $('#again').focus();
+  chime([523,659,784,1047]);
+}
+
+function openBox(i, e){
+  // กันคลิกที่สองของดับเบิลคลิกบนการ์ดทะลุมาเปิดกล่อง
+  if ($('.opening') || Date.now() - closedAt < 500) return;
+  e.classList.add('opening');
+  chime([784,1047]);
+  setTimeout(() => { if (e.isConnected && !$('#game').hidden) showCard(i); }, 750);
+}
+function showCard(i){
+  const b = state.boxes[i], me = state.teams[state.turn], card = $('#card');
+  const finish = w => { const old = state.teams.map(t => t.score); resolve(state, i, w); gains = state.teams.map((t,k) => t.score - old[k]); card.close(); };
+  const btn = (textContent, onclick, main) => el('button',{className:'btn' + (main ? ' main' : ''),textContent,onclick});
+  const luck = b.kind === 'thief' || b.kind === 'bonus';
+  card.className = luck ? 'dark' : '';
+  if (luck) {
+    const t = b.kind === 'thief' && theft(state);
+    const text = !t ? `${me.name} รับไปเลย ${b.pts} แต้ม`
+      : t.pts ? `ฉก ${t.pts} แต้มจาก ${me.name} ไปให้ ${state.teams[t.to].name}`
+      : `${me.name} แต้มน้อยสุดอยู่แล้ว รอดตัวไป!`;
+    card.replaceChildren(...holly(),
+      el('p',{className:'kind',textContent:t ? 'แรคคูนจอมฉกมาแล้ว!' : 'กล่องโบนัส'}),
+      el('div',{className:'big',innerHTML:`<svg viewBox="0 0 240 220" aria-hidden="true"><use href="#${t ? 'raccoon' : 'star'}"/></svg>`}),
+      el('p',{className:'ask',textContent:text}),
+      btn('ไปต่อ', () => finish(state.turn), true));
+    chime(t ? [330,262,196] : [659,784,1047]);
+  } else {
+    const [icon,label] = {quiz:['ask','คำถามคริสต์มาส'],picture:['frame','ทายเพลงหรือหนังจากภาพ'],mission:['clock','ภารกิจ ทุกทีมแข่งพร้อมกัน']}[b.kind];
+    const answer = el('p',{className:'answer'}); answer.setAttribute('aria-live','polite');
+    const ask = el('div',{className:'ask ' + b.kind,textContent:b.q});
+    if (b.kind === 'picture') ask.innerHTML = b.q.split(' ').map(pic).join('');
+    const clock = btn(`จับเวลา ${b.sec} วินาที`, () => startClock(clock, b.sec), true); clock.id = 'clock';
+    const award = el('div',{className:'award'},
+      el('p',{textContent:b.a ? 'ใครตอบถูก?' : 'ทีมไหนชนะ?'}),
+      el('div',{className:'row'},
+        ...state.teams.map((t,w) => el('button',{className:'btn',onclick:() => finish(w)}, el('kbd',{textContent:w + 1}), orb(w), el('span',{textContent:t.name}))),
+        el('button',{className:'btn',onclick:() => finish(null)}, el('kbd',{textContent:0}), 'ไม่มี')));
+    // ขั้นแรกมีแค่จับเวลากับเฉลย ปุ่มให้แต้มมาแทนที่หลังเฉลย
+    const reveal = btn(b.a ? 'เฉลยและให้แต้ม' : 'จบภารกิจและให้แต้ม', () => {
+      stopClock(); answer.textContent = b.a ?? '';
+      step.replaceChildren(award);
+      award.querySelectorAll('button')[state.turn].focus();
+    });
+    reveal.id = 'reveal';
+    const step = el('div',{className:'step'},
+      el('p',{textContent:b.a ? `${me.name} ตอบก่อน ถ้าผิดทีมอื่นตอบแทนได้` : 'อ่านให้ทุกทีมฟัง แล้วกดจับเวลาเริ่มพร้อมกัน'}),
+      el('div',{className:'row'}, clock, reveal));
+    const kind = el('p',{className:'kind'}, el('i',{className:'orb',innerHTML:pic(icon)}), `${label} · ${b.pts} แต้ม`);
+    card.replaceChildren(...holly(), kind, ask, answer, step);
+  }
+  card.showModal();
+  setMusic();
+  card.querySelector('.main').focus();
+}
+// กด Esc ปิดการ์ดโดยยังไม่ตัดสิน กล่องจะกลับมาให้เปิดใหม่
+$('#card').addEventListener('close', () => { closedAt = Date.now(); stopClock(); setMusic(); render(); });
+
+function stopClock(){ clearInterval(timer); timer = 0; }
+function startClock(c, sec){
+  if (timer) return;
+  const end = Date.now() + sec * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    c.classList.toggle('run', left > 0);
+    c.classList.toggle('low', left <= 5);
+    if (left && left <= 5 && c.textContent !== String(left)) chime([880]);
+    c.textContent = left || 'หมดเวลา!';
+    if (!left) { stopClock(); chime([440,330,262]); $('#reveal').focus(); }
+  };
+  tick(); timer = setInterval(tick, 200);
+}
+
+let audio;
+function chime(notes){
+  audio ??= new AudioContext();
+  notes.forEach((f,n) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + n * .13;
+    o.frequency.value = f; o.type = 'triangle';
+    g.gain.setValueAtTime(.2,t); g.gain.exponentialRampToValueAtTime(.001,t + .7);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .7);
+  });
+}
+
+// ---------- เพลงประกอบ: เพลงเก่าที่หมดลิขสิทธิ์ และไม่ใช่คำตอบของโจทย์ภาพ ----------
+// โน้ต/จำนวนจังหวะ (ไม่ใส่ = 1), R = หยุด, up = จังหวะก่อนเข้าห้องแรก, per = จังหวะต่อคอร์ด
+const HALLS = 'G4/1.5 F4/.5 E4 D4 C4 D4 E4 C4 D4/.5 E4/.5 F4/.5 D4/.5 E4/1.5 D4/.5 C4 B3 C4/2 ';
+const TREE = 'G4/.5 C5/.75 C5/.25 C5 D5 E5/.75 E5/.25 E5/1.5 E5/.5 D5/.5 E5/.5 F5 B4 D5 C5 R/.5 ';
+const KING = 'C5 C5 C5 D5 C5 C5 G4/2 A4 G4 A4 B4 C5/2 C5/2 ';
+const TUNES = [
+  {bpm:138, up:0, per:2, // Deck the Halls
+    notes:HALLS + HALLS + 'D4/1.5 E4/.5 F4 D4 E4/1.5 F4/.5 G4 D4 E4/.5 F#4/.5 G4 A4/.5 B4/.5 C5 B4 A4 G4/2 G4/1.5 F4/.5 E4 D4 C4 D4 E4 C4 A4/.5 A4/.5 A4/.5 A4/.5 G4/1.5 F4/.5 E4 D4 C4/2',
+    chords:'C C C C G C G C C C C C G C G C G G C G G G D G C C C C F C G C'},
+  {bpm:150, up:1, per:3, // We Wish You a Merry Christmas
+    notes:'G4 C5 C5/.5 D5/.5 C5/.5 B4/.5 A4 A4 A4 D5 D5/.5 E5/.5 D5/.5 C5/.5 B4 G4 G4 E5 E5/.5 F5/.5 E5/.5 D5/.5 C5 A4 G4/.5 G4/.5 A4 D5 B4 C5/2 G4 C5 C5 C5 B4/2 B4 C5 B4 A4 G4/2 D5 E5 D5 C5 G5 G4 G4/.5 G4/.5 A4 D5 B4 C5/2',
+    chords:'C F D G E Am G C C G D G C C G C'},
+  {bpm:100, up:.5, per:3, // O Christmas Tree
+    notes:TREE + TREE + 'G5/.5 G5/.5 E5/.5 A5/1.5 G5/.5 G5/.75 F5/.25 F5/1.5 F5/.5 F5/.5 D5/.5 G5/1.5 F5/.5 F5/.75 E5/.25 E5 R/.5 ' + TREE,
+    chords:'C C G C C C G C C G G C C C G C'},
+  {bpm:104, up:0, per:2, // Joy to the World
+    notes:'C5 B4/.75 A4/.25 G4/1.5 F4/.5 E4 D4 C4/1.5 G4/.5 A4/1.5 A4/.5 B4/1.5 B4/.5 C5/1.5 C5/.5 C5/.5 B4/.5 A4/.5 G4/.5 G4/.75 F4/.25 E4/.5 C5/.5 C5/.5 B4/.5 A4/.5 G4/.5 G4/.75 F4/.25 E4/.5 E4/.5 E4/.5 E4/.5 E4/.5 E4/.25 F4/.25 G4/1.5 F4/.25 E4/.25 D4/.5 D4/.5 D4/.5 D4/.25 E4/.25 F4/1.5 E4/.25 D4/.25 C4/.5 C5 A4/.5 G4/.75 F4/.25 E4/.5 F4/.5 E4 D4 C4/2 R/2',
+    chords:'C C G C F G C C C C C C C G G F C G C C'},
+  {bpm:132, up:0, per:2, // Good King Wenceslas
+    notes:KING + KING + 'G5 F5 E5 D5 E5 D5 C5/2 A4 G4 A4 B4 C5/2 C5/2 G4 G4 A4 B4 C5 C5 D5/2 G5 F5 E5 D5 C5/2 F5/2 C5/4',
+    chords:'C C C C F G C C C C C C F G C C C G C C F G C C C G C G C G C F C C'},
+];
+const CHORDS = {C:[0,4,7],D:[2,6,9],E:[4,8,11],F:[5,9,12],G:[7,11,14],Am:[9,12,16]};
+const parse = t => t.notes.trim().split(/\s+/).map(n => { const [name,len] = n.split('/'); return [name, +(len ?? 1)]; });
+const midi = n => 'C D EF G A B'.indexOf(n[0]) + (n[1] === '#') + 12 * (+n.at(-1) + 1);
+let music, bells, muted = false;
+function pluck(m, t, len, vol, type){
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t + .008); g.gain.exponentialRampToValueAtTime(.0001,t + len);
+  o.connect(g).connect(music); o.start(t); o.stop(t + len);
+}
+function jingle(t){ // กระพรวนเบา ๆ ทุกจังหวะ
+  const n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  n.buffer = bells; f.type = 'highpass'; f.frequency.value = 7000;
+  g.gain.setValueAtTime(.05,t); g.gain.exponentialRampToValueAtTime(.0001,t + .09);
+  n.connect(f).connect(g).connect(music); n.start(t); n.stop(t + .1);
+}
+// ลงโน้ตทั้งเพลง 2 เที่ยว เริ่มที่เวลา t แล้วคืนเวลาจบ
+function playTune(tune, t){
+  const beat = 60 / tune.bpm, chords = tune.chords.split(' ');
+  for (let pass = 0; pass < 2; pass++) {
+    chords.forEach((c,i) => {
+      for (let k = 0; k < tune.per; k++) {
+        const at = t + (tune.up + i * tune.per + k) * beat, tones = CHORDS[c];
+        if (k) tones.forEach(x => pluck(60 + x, at, .5, .022, 'triangle')); else pluck(36 + tones[0], at, 1.1, .16, 'triangle');
+        jingle(at);
+      }
+    });
+    for (const [name,len] of parse(tune)) {
+      if (name !== 'R') {
+        const m = midi(name) + 12, ring = Math.max(.9, len * beat * 1.6);
+        pluck(m, t, ring, .13, 'sine'); pluck(m + 24, t, .25, .025, 'sine');
+        if (pass) pluck(m - 12, t, ring, .06, 'triangle');
+      }
+      t += len * beat;
+    }
+  }
+  return t + beat * 2;
+}
+function startMusic(){
+  if (music) return;
+  audio ??= new AudioContext();
+  music = audio.createGain(); music.connect(audio.destination); setMusic();
+  bells = audio.createBuffer(1, audio.sampleRate / 10, audio.sampleRate);
+  bells.getChannelData(0).forEach((_,i,d) => d[i] = Math.random() * 2 - 1);
+  const list = shuffle(TUNES);
+  let i = 0, at = audio.currentTime + .8;
+  (function next(){
+    at = playTune(list[i++ % list.length], Math.max(at, audio.currentTime + .1));
+    setTimeout(next, (at - audio.currentTime - 1) * 1000);
+  })();
+}
+// เบาลงตอนเปิดการ์ด จะได้ยินเสียงคนคุยกัน
+function setMusic(){
+  music?.gain.setTargetAtTime(muted ? 0 : $('#card').open ? .3 : 1, audio.currentTime, .15);
+  $('#music').textContent = muted ? 'เปิดเพลง (M)' : 'ปิดเพลง (M)';
+}
+function toggleMusic(){ muted = !muted; setMusic(); }
+
+// ---------- ปุ่มและคีย์บอร์ด ----------
+$('#names').append(...NAMES.map((value,i) => {
+  const input = el('input',{value,maxLength:20}); input.setAttribute('aria-label',`ชื่อทีม ${i+1}`);
+  return el('label',{className:'name',hidden:i > 1}, orb(i), input);
+}));
+$('#form').onchange = () => $$('.name').forEach((e,i) => e.hidden = i >= $('#form').n.value);
+$('#form').onsubmit = e => {
+  e.preventDefault();
+  if (!$('#resume').hidden && !confirm('มีเกมที่เล่นค้างอยู่ เริ่มเกมใหม่แล้วคะแนนเดิมจะหาย เริ่มใหม่เลยไหม')) return;
+  state = newGame([...$$('.name:not([hidden]) input')].map((x,i) => x.value.trim() || NAMES[i]));
+  render(); startMusic();
+};
+$('#resume').onclick = () => { state = load(); render(); startMusic(); };
+$('#menu').onclick = menu;
+$('#again').onclick = () => { state = newGame(state.teams.map(t => t.name)); render(); };
+$$('.undo').forEach(b => b.onclick = () => { state = JSON.parse(state.prev); render(); });
+$('#full').onclick = fullscreen;
+$('#music').onclick = toggleMusic;
+function fullscreen(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+function menu(){ const s = load(); $('#resume').hidden = !s?.boxes?.some(b => !b.done); show('setup'); }
+addEventListener('keydown', e => {
+  if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyF') return fullscreen();
+  if (e.code === 'KeyM') return toggleMusic();
+  // หลังเฉลย กดเลข 1-4 ให้แต้มทีมนั้น กด 0 ถ้าไม่มีใครได้
+  const digit = e.code.match(/^(?:Digit|Numpad)([0-4])$/), give = $$('.award button');
+  if (digit && $('#card').open) { const n = +digit[1]; if (n < give.length) give[n ? n - 1 : give.length - 1].click(); return; }
+  const open = $('#card').open, step = {ArrowLeft:-1,ArrowRight:1,ArrowUp:open ? -1 : -5,ArrowDown:open ? 1 : 5}[e.key];
+  if (!step || (!open && $('#game').hidden)) return;
+  e.preventDefault();
+  const list = [...$$(open ? '#card button' : '.box')];
+  let i = list.indexOf(document.activeElement);
+  if (i < 0) return list.find(b => !b.disabled)?.focus();
+  do i += step; while (list[i]?.disabled);
+  list[i]?.focus();
+});
+
+// ---------- ฉาก: พวงมาลัยสนและหิมะทอง ----------
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W, H, bulbs = [], flakes = Array.from({length:90}, () => ({x:Math.random(),y:Math.random(),r:Math.random(),p:Math.random()*6.3}));
+function fit(c){ const d = devicePixelRatio || 1; c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.scale(d,d); return g; }
+function drawGarland(){
+  W = innerWidth; H = innerHeight;
+  const u = Math.min(W / 100, H / 56.25), g = fit($('#garland')), swags = 4;
+  fit($('#snow')); bulbs = [];
+  const at = t => { const f = t * swags % 1; return [t * W, u * (.6 + 16 * f * (1 - f))]; };
+  g.lineCap = 'round';
+  for (let k = 0; k < 5200; k++) {
+    const [x,y] = at(Math.random()), a = Math.random() * 6.3, l = u * (.9 + Math.random() * 1.5);
+    g.strokeStyle = `hsl(${150 + Math.random()*18} ${35 + Math.random()*20}% ${9 + k/5200*19}%)`;
+    g.lineWidth = u * .13;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x + Math.cos(a)*l, y + Math.sin(a)*l*.8); g.stroke();
+  }
+  for (let k = 0; k <= swags * 6; k++) {
+    const [x,y] = at(k / (swags * 6) * .9999);
+    if (k % 2) { bulbs.push([x, y + u*.3, k]); continue; }
+    const r = u * (k % 6 ? 1.05 : 1.6), cy = y + u * 1.1, gold = k % 4 === 0;
+    const f = g.createRadialGradient(x - r*.35, cy - r*.4, r*.08, x, cy, r);
+    (gold ? ['#fffbe8','#e3bd6b','#7b551c'] : ['#ffd9dd','#b3223a','#3f0812']).forEach((c,n) => f.addColorStop([0,.35,1][n],c));
+    g.fillStyle = '#d9b56c'; g.fillRect(x - r*.2, cy - r*1.2, r*.4, r*.35);
+    g.fillStyle = f; g.beginPath(); g.arc(x,cy,r,0,7); g.fill();
+  }
+}
+function drawSnow(ms){
+  const g = $('#snow').getContext('2d'), t = ms / 1000, u = Math.min(W / 100, H / 56.25);
+  g.clearRect(0,0,W,H);
+  for (const f of flakes) {
+    const y = (f.y + t * (.012 + f.r * .025)) % 1.05, x = f.x * W + Math.sin(t * .5 + f.p) * u * 2;
+    g.fillStyle = f.r > .6 ? '#f5e2b3' : '#fff'; g.globalAlpha = .2 + f.r * .45;
+    g.beginPath(); g.arc(x, y * H, u * (.08 + f.r * .17), 0, 7); g.fill();
+  }
+  for (const [x,y,k] of bulbs) {
+    g.globalAlpha = .45 + .4 * Math.sin(t * 1.6 + k * 2);
+    const f = g.createRadialGradient(x,y,0,x,y,u*4); f.addColorStop(0,'#ffe9a8'); f.addColorStop(.12,'#ffd97a88'); f.addColorStop(.45,'#ffd97a1c'); f.addColorStop(1,'#ffd97a00');
+    g.fillStyle = f; g.fillRect(x - u*4, y - u*4, u*8, u*8);
+  }
+  g.globalAlpha = 1;
+  if (!still) requestAnimationFrame(drawSnow);
+}
+addEventListener('resize', () => { drawGarland(); if (still) drawSnow(0); });
+drawGarland(); drawSnow(0); menu();
+
+// ตรวจกติกา: เปิดไฟล์ด้วย #test แล้วดู console
+if (location.hash === '#test') {
+  const s = newGame(['a','b','c']);
+  const put = (...x) => x.forEach((v,i) => s.teams[i].score = v), got = () => s.teams.map(t => t.score).join();
+  const ok = (c,m) => { if (!c) throw Error('กติกาผิด: ' + m); };
+  ok(s.boxes.length === 18 && newGame(['a','b']).boxes.length === 20 && newGame(['a','b','c','d']).boxes.length === 20, 'ทุกทีมได้เปิดเท่ากัน');
+  ok(PICTURE.every(([q]) => q.split(' ').every(p => document.getElementById('i-' + p))), 'โจทย์ภาพมีภาพครบ');
+  s.boxes[0] = {kind:'quiz',pts:100}; resolve(s,0,2); ok(got() === '0,0,100' && s.turn === 1, 'ให้แต้มและเปลี่ยนตา');
+  s.boxes[1] = {kind:'quiz',pts:100}; resolve(s,1,null); ok(got() === '0,0,100' && s.turn === 2, 'ไม่มีใครได้');
+  put(300,100,150); s.boxes[2] = {kind:'thief'}; resolve(s,2,2); ok(got() === '300,250,0' && s.turn === 0, 'ฉกไม่ติดลบ ให้ทีมท้าย');
+  const u = JSON.parse(s.prev); ok(u.teams[2].score === 150 && !u.boxes[2].done && u.turn === 2, 'ย้อนกลับ');
+  put(100,500,300); s.boxes[3] = {kind:'thief'}; resolve(s,3,0); ok(got() === '100,500,300', 'ทีมท้ายไม่โดนฉก');
+  ok(TUNES.every(t => Math.abs(parse(t).reduce((n,[,len]) => n + len, 0) - t.chords.split(' ').length * t.per) < .001), 'ทำนองยาวเท่าคอร์ด');
+  console.log('ผ่านทุกข้อ');
+}
+</script>
+</body>
+</html>
