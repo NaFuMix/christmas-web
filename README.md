@@ -15,7 +15,7 @@
 
 ## Website
 Chrismas-Web: https://nafumix.github.io/christmas-web/christmas-3d
-Chrismas-Game: https://nafumix.github.io/christmas-web/christmas-3d
+Chrismas-Game: https://nafumix.github.io/christmas-web/christmas-gifts
 
 ## Merry Christmas 3D
 
